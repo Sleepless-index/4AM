@@ -21,18 +21,6 @@ internal val Track = Color(0xFF2B3036)
 internal val Ink2 = Color(0xFFB7BDC6)
 internal val PrimaryCont = Color(0xFF2A3666)
 
-/** Grouped-list row: big corners only at the ends, like the mockup. */
-fun Modifier.groupItem(i: Int, n: Int): Modifier {
-    val top = if (i == 0) 20.dp else 6.dp; val bottom = if (i == n - 1) 20.dp else 6.dp
-    return fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(Surface1)
-}
-
-/** Soft radial glow of the game's color from one corner. */
-fun Modifier.glow(c: Color, fromRight: Boolean = true) = drawBehind {
-    drawRect(Brush.radialGradient(listOf(c.copy(alpha = .28f), Color.Transparent),
-        Offset(if (fromRight) size.width else 0f, 0f), size.width * 1.1f))
-}
-
 @Composable
 fun Bar(progress: Float, color: Color, modifier: Modifier = Modifier) {
     val p by animateFloatAsState(progress.coerceIn(0f, 1f), tween(700, easing = FastOutSlowInEasing), label = "bar")

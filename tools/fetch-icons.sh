@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Pulls the launcher icons of the installed games into Rollover's resources.
+# Pulls the launcher icons of the installed games into 4AM's resources.
 # Run from the repo root in Termux:  bash tools/fetch-icons.sh
 set -e
 export RISH_APPLICATION_ID=com.termux

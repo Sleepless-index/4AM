@@ -29,7 +29,6 @@ internal val Primary = Color(0xFFB9C8FF)
 internal val Surface1 = Color(0xFF1A1D21)
 internal val Dim = Color(0xFF7F8792)
 private val timeFmt = DateTimeFormatter.ofPattern("EEE HH:mm")
-private val dateFmt = DateTimeFormatter.ofPattern("MMM d")
 private val longFmt = DateTimeFormatter.ofPattern("EEEE, MMMM d")
 
 class MainActivity : ComponentActivity() {
@@ -96,35 +95,20 @@ internal fun Header(title: String, sub: String) = Column(Modifier.padding(start 
     Text(sub, color = Dim, fontSize = 13.sp)
 }
 
-/** One row of a grouped list: icon, two lines, and a right-aligned countdown. */
-@Composable
-internal fun InfoRow(g: Game, title: String, sub: String, subColor: Color, right: String, rightSub: String, modifier: Modifier) =
-    Row(modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Mono(g)
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-            Text(sub, color = subColor, fontSize = 12.sp, maxLines = 1)
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(right, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Text(rightSub, color = Dim, fontSize = 12.sp)
-        }
-    }
-
 @Composable
 fun Today(now: Instant) {
     val list = Checklist(LocalContext.current)
     val local = ZoneId.systemDefault()
     val items = GAMES.flatMap { g -> listOf(false, true).map { w -> Triple(g, w, g.reset(w).next(now)) } }.sortedBy { it.third }
-    val cycles = GAMES.flatMap { g -> g.cycles.mapNotNull { c -> g.next(c, now)?.let { Triple(g, c, it) } } }.sortedBy { it.third }
     val unset = GAMES.sumOf { g -> g.cycles.count { g.next(it, now) == null } }
+    val byNext = GAMES.sortedBy { g -> g.reset(false).next(now) }
     LazyColumn {
-        item { Header("Rollover", now.atZone(local).format(longFmt)) }
+        item { Header("4AM", now.atZone(local).format(longFmt)) }
         item {
             AnimatedContent(items.first().let { it.first to it.second }, label = "next",
                 transitionSpec = { (fadeIn() + slideInVertically { it / 4 }) togetherWith fadeOut() }) { (g, w) ->
                 val at = g.reset(w).next(now)
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Surface1).glow(g.color).padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Surface1).padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Mono(g, 40)
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -137,28 +121,43 @@ fun Today(now: Instant) {
                 }
             }
         }
-        listOf(false to "Daily", true to "Weekly").forEach { (w, label) ->
-            val rows = items.drop(1).filter { it.second == w }
-            item(key = label) { Section(label, "${rows.size} upcoming") }
-            rows.forEachIndexed { i, (g, _, at) ->
-                item(key = "${g.id}$w") {
-                    val left = list.left(g, w)
-                    InfoRow(g, g.name, if (left == 0) "All done" else "$left left", if (left == 0) g.color else Dim,
-                        countdown(Duration.between(now, at)), at.atZone(local).format(timeFmt),
-                        Modifier.animateItem().padding(bottom = 3.dp).groupItem(i, rows.size))
-                }
-            }
-        }
-        if (cycles.isNotEmpty() || unset > 0) item(key = "cyc") { Section("Cycles", if (unset > 0) "$unset not set" else "") }
-        cycles.forEachIndexed { i, (g, c, at) ->
-            item(key = "${g.id}:${c.name}") {
-                InfoRow(g, c.name, g.name, Dim, countdown(Duration.between(now, at)), at.atZone(local).format(dateFmt),
-                    Modifier.animateItem().padding(bottom = 3.dp).groupItem(i, cycles.size))
-            }
+        item(key = "games") { Section("Games", if (unset > 0) "$unset cycle not set" else "") }
+        byNext.forEach { g ->
+            item(key = g.id) { GameCard(g, now, list, Modifier.animateItem().padding(bottom = 8.dp)) }
         }
         item { Spacer(Modifier.height(16.dp)) }
     }
 }
+
+/** Everything that resets for one game: daily, weekly and its cycles, in a single card. */
+@Composable
+private fun GameCard(g: Game, now: Instant, list: Checklist, modifier: Modifier) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Surface1).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Mono(g, 32)
+            Text(g.name, Modifier.padding(start = 12.dp), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        }
+        listOf(false, true).forEach { w ->
+            HorizontalDivider(color = Track)
+            TimerRow(if (w) "Weekly" else "Daily", g.reset(w).next(now), now, g.color.takeIf { list.left(g, w) == 0 })
+        }
+        g.cycles.forEach { c ->
+            HorizontalDivider(color = Track)
+            TimerRow(c.name, g.next(c, now), now, null)
+        }
+    }
+}
+
+/** Title on the left, countdown on the right; a tick after the title means everything is done. */
+@Composable
+private fun TimerRow(title: String, at: Instant?, now: Instant, doneColor: Color?) =
+    Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, fontSize = 14.sp, maxLines = 1)
+        if (doneColor != null) Icon(painterResource(R.drawable.ic_check), "Done", Modifier.padding(start = 6.dp).size(14.dp), tint = doneColor)
+        Spacer(Modifier.weight(1f))
+        Text(if (at == null) "Not set" else countdown(Duration.between(now, at)), fontSize = 14.sp, fontWeight = FontWeight.Medium,
+            color = if (at == null) Dim else Color.Unspecified)
+    }
 
 @Composable
 fun ChecklistScreen(now: Instant) {

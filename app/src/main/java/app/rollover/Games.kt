@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.ui.graphics.Color
 import java.time.*
+import java.time.temporal.ChronoUnit
 
 data class Reset(val zone: ZoneId, val time: LocalTime, val weekly: Boolean) {
     fun next(now: Instant): Instant {
@@ -19,8 +20,14 @@ data class Reset(val zone: ZoneId, val time: LocalTime, val weekly: Boolean) {
 
 data class Server(val name: String, val zone: ZoneId, val time: LocalTime)
 
-/** Endgame cycle: every N days from a user-set start date, or on fixed days of the month. */
-data class Cycle(val name: String, val every: Int = 0, val days: List<Int> = emptyList())
+/**
+ * Endgame cycle: every N days from [anchor] (a confirmed reset date in the server's own zone, so it
+ * stays in sync with the game), or on fixed days of the month. Without an [anchor] an interval cycle
+ * falls back to a user-set start date.
+ */
+data class Cycle(val name: String, val every: Int = 0, val days: List<Int> = emptyList(), val anchor: LocalDate? = null) {
+    val synced get() = every == 0 || anchor != null
+}
 
 data class Game(
     val id: String, val name: String, val short: String, val color: Color,
@@ -31,9 +38,9 @@ data class Game(
     fun reset(weekly: Boolean) = Reset(server.zone, if (weekly) weeklyTime ?: server.time else server.time, weekly)
     fun tasks(weekly: Boolean) = if (weekly) weeklyTasks else dailyTasks
 
-    /** Next cycle reset, or null if an interval cycle has no start date yet. */
+    /** Next cycle reset, or null if an interval cycle has no anchor and no user-set start yet. */
     fun next(c: Cycle, now: Instant): Instant? {
-        val anchor = Settings.anchor(this, c)
+        val anchor = c.anchor ?: Settings.anchor(this, c)
         if (c.every > 0 && anchor == null) return null
         var d = now.atZone(server.zone).toLocalDate()
         repeat(400) {
@@ -42,6 +49,20 @@ data class Game(
             val at = d.atTime(server.time).atZone(server.zone).toInstant()
             if (hit && at.isAfter(now)) return at
             d = d.plusDays(1)
+        }
+        return null
+    }
+
+    /** Most recent cycle reset at or before [now]; with [next] it gives the progress through the current cycle. */
+    fun prev(c: Cycle, now: Instant): Instant? {
+        val anchor = c.anchor ?: Settings.anchor(this, c)
+        if (c.every > 0 && anchor == null) return null
+        var d = now.atZone(server.zone).toLocalDate()
+        repeat(400) {
+            val hit = if (c.every > 0) Math.floorMod(ChronoUnit.DAYS.between(anchor!!, d), c.every.toLong()) == 0L else d.dayOfMonth in c.days
+            val at = d.atTime(server.time).atZone(server.zone).toInstant()
+            if (hit && !at.isAfter(now)) return at
+            d = d.minusDays(1)
         }
         return null
     }
@@ -84,7 +105,8 @@ val GAMES = listOf(
             srv("America", "Etc/GMT+5", "04:00"), srv("Europe", "Etc/GMT-1", "04:00")),
         listOf("Guidebook Daily Activity (100 pts)", "Spend Waveplates (240 cap)"),
         listOf("Weekly Activity Points (6,000 pts)", "Weekly Challenge Bosses (3/3)", "Fantasies of the Thousand Gateways"),
-        listOf(Cycle("Tower of Adversity", every = 14), Cycle("Whimpering Wastes", every = 28))),
+        listOf(Cycle("Tower of Adversity", every = 28, anchor = LocalDate.of(2026, 7, 20)),
+            Cycle("Whimpering Wastes", every = 28, anchor = LocalDate.of(2026, 8, 3)))),
     Game("pgr", "Punishing: Gray Raven", "PGR", Color(0xFFFF7A6B),
         listOf(srv("Global", "UTC", "05:00"), srv("Asia-Pacific", "Asia/Singapore", "05:00")),
         listOf("Daily Activity Missions (100 pts)", "Spend Serum & Dorm claims", "Guild daily check-in"),

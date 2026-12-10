@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4AM — Games</title>
+<style>
+:root{--bg:#121417;--s1:#1a1d21;--s2:#22262b;--track:#2b3036;--line:#3a4048;--dim:#7f8792;--ink:#e6e8eb;--ink2:#b7bdc6;--pc:#2a3666;--ww:#5ed6c6;--pgr:#ff7a6b;--r99:#e9bb6c;--uma:#ff92c8}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#0b0c0e;color:var(--ink);font:14px/1.35 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{padding:40px;display:flex;gap:40px;flex-wrap:wrap;align-items:flex-start}
+.board h2{font-size:13px;font-weight:500;color:#8b929b;margin-bottom:12px}
+.phone{width:390px;height:844px;background:var(--bg);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 1px #23272c}
+.scroll{flex:1;overflow:hidden;padding:0 16px}
+.hdr{padding:18px 4px 12px}.hdr b{display:block;font-size:24px;font-weight:500}.hdr span{color:var(--dim);font-size:13px}
+.mono{border-radius:28%;display:grid;place-items:center;color:#0c0e11;font-weight:700;font-size:10px;flex:none}
+.num{font-variant-numeric:tabular-nums}
+.dim{color:var(--dim)}
+.lbl{padding:20px 4px 8px;color:var(--dim);font-size:13px;font-weight:500}
+/* list */
+.game{display:flex;align-items:center;gap:12px;background:var(--s1);border-radius:20px;padding:14px;margin-bottom:8px}
+.game .g{flex:1;min-width:0}.game b{display:block;font-size:15px;font-weight:500}.game small{color:var(--dim);font-size:12px}
+.game .r{text-align:right}.game .r b{font-size:15px}
+/* detail */
+.top{display:flex;align-items:center;gap:12px;padding:14px 0 14px}
+.top .back{color:var(--dim);font-size:22px;width:28px}
+.top b{font-size:20px;font-weight:500;flex:1}
+.server{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;font-weight:500;color:var(--ink2)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:var(--s1);border-radius:20px;padding:14px}
+.tile small{color:var(--dim);font-size:12px;display:flex;align-items:center;gap:6px}
+.tile .v{font-size:26px;margin:6px 0 2px;font-weight:500}
+.tile .at{color:var(--dim);font-size:12px}
+.tick{width:14px;height:14px;fill:none;stroke:var(--ww);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.cyc{background:var(--s1);border-radius:20px;padding:14px;margin-bottom:8px}
+.cyc .row{display:flex;align-items:baseline}.cyc .row b{flex:1;font-weight:500}.cyc .row .v{font-size:20px;font-weight:500}
+.bar{height:4px;border-radius:4px;background:var(--track);margin:12px 0 8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ww)}
+.cyc .meta{display:flex;justify-content:space-between;color:var(--dim);font-size:12px}
+.rem{background:var(--s1);border-radius:20px;padding:0 14px}
+.rr{padding:13px 0;border-top:1px solid var(--track)}.rr:first-child{border-top:0}
+.rr .l{display:flex;align-items:center}.rr .l span{flex:1}.rr .l em{font-style:normal;color:var(--dim);font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.chip{height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);color:var(--ink2);font-size:12.5px;font-weight:500;display:flex;align-items:center}
+.chip.on{background:rgba(94,214,198,.22);border-color:transparent;color:#fff}
+.chev{color:var(--dim);margin-left:8px}
+nav{height:80px;background:var(--s1);display:flex;justify-content:space-around;align-items:center;font-size:12px;color:var(--ink2)}
+nav div{text-align:center}nav i{display:block;width:56px;height:28px;border-radius:14px;margin:0 auto 4px}
+nav .act{color:#fff}nav .act i{background:var(--pc)}
+</style></head><body>
+
+<section class="board"><h2>Games</h2><div class="phone"><div class="scroll">
+  <div class="hdr"><b>Games</b><span>4 games</span></div>
+  <div class="game"><div class="mono" style="width:44px;height:44px;background:var(--ww);font-size:11px">WW</div><div class="g"><b>Wuthering Waves</b><small>SEA · 04:00</small></div><div class="r"><b class="num">9h 41m</b><small>next reset</small></div></div>
+  <div class="game"><div class="mono" style="width:44px;height:44px;background:var(--pgr);font-size:11px">PGR</div><div class="g"><b>Punishing: Gray Raven</b><small>Global · 05:00</small></div><div class="r"><b class="num">10h 41m</b><small>next reset</small></div></div>
+  <div class="game"><div class="mono" style="width:44px;height:44px;background:var(--r99);font-size:11px">R99</div><div class="g"><b>Reverse: 1999</b><small>Global · 05:00</small></div><div class="r"><b class="num">23h 41m</b><small>next reset</small></div></div>
+  <div class="game"><div class="mono" style="width:44px;height:44px;background:var(--uma);font-size:11px">UMA</div><div class="g"><b>Umamusume</b><small>Global · 00:00</small></div><div class="r"><b class="num">4h 41m</b><small>next reset</small></div></div>
+</div><nav><div><i></i>Today</div><div><i></i>Checklist</div><div class="act"><i></i>Games</div><div><i></i>Settings</div></nav></div></section>
+
+<section class="board"><h2>Game detail — status first</h2><div class="phone"><div class="scroll">
+  <div class="top"><span class="back">‹</span><div class="mono" style="width:32px;height:32px;background:var(--ww)">WW</div><b>Wuthering Waves</b><div class="server">SEA <span class="dim">▾</span></div></div>
+  <div class="tiles">
+    <div class="tile"><small>Daily <svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></small><div class="v num">9h 41m</div><div class="at">Fri 04:00</div></div>
+    <div class="tile"><small>Weekly</small><div class="v num">3d 9h</div><div class="at">Mon 04:00</div></div>
+  </div>
+  <div class="lbl">Cycles</div>
+  <div class="cyc"><div class="row"><b>Tower of Adversity</b><span class="v num">24d 9h</span></div><div class="bar"><i style="width:13%"></i></div><div class="meta"><span>Every 28 days</span><span>Resets Jan 4</span></div></div>
+  <div class="cyc"><div class="row"><b>Whimpering Wastes</b><span class="v num">10d 9h</span></div><div class="bar"><i style="width:63%"></i></div><div class="meta"><span>Every 28 days</span><span>Resets Dec 21</span></div></div>
+  <div class="lbl">Reminders</div>
+  <div class="rem">
+    <div class="rr"><div class="l"><span>Daily</span><em>1h, at reset</em><span class="chev" style="flex:none">›</span></div></div>
+    <div class="rr"><div class="l"><span>Weekly</span><em>1h</em><span class="chev" style="flex:none">›</span></div></div>
+    <div class="rr"><div class="l"><span>Tower of Adversity</span><em>1d</em><span class="chev" style="flex:none">›</span></div></div>
+    <div class="rr"><div class="l"><span>Whimpering Wastes</span><em>1d</em><span class="chev" style="flex:none">›</span></div></div>
+  </div>
+</div><nav><div><i></i>Today</div><div><i></i>Checklist</div><div class="act"><i></i>Games</div><div><i></i>Settings</div></nav></div></section>
+
+<section class="board"><h2>Game detail — reminder row expanded</h2><div class="phone"><div class="scroll">
+  <div class="top"><span class="back">‹</span><div class="mono" style="width:32px;height:32px;background:var(--ww)">WW</div><b>Wuthering Waves</b><div class="server">SEA <span class="dim">▾</span></div></div>
+  <div class="tiles">
+    <div class="tile"><small>Daily <svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></small><div class="v num">9h 41m</div><div class="at">Fri 04:00</div></div>
+    <div class="tile"><small>Weekly</small><div class="v num">3d 9h</div><div class="at">Mon 04:00</div></div>
+  </div>
+  <div class="lbl">Cycles</div>
+  <div class="cyc"><div class="row"><b>Tower of Adversity</b><span class="v num">24d 9h</span></div><div class="bar"><i style="width:13%"></i></div><div class="meta"><span>Every 28 days</span><span>Resets Jan 4</span></div></div>
+  <div class="cyc"><div class="row"><b>Whimpering Wastes</b><span class="v num">10d 9h</span></div><div class="bar"><i style="width:63%"></i></div><div class="meta"><span>Every 28 days</span><span>Resets Dec 21</span></div></div>
+  <div class="lbl">Reminders</div>
+  <div class="rem">
+    <div class="rr"><div class="l"><span>Daily</span><em>1h, at reset</em><span class="chev" style="flex:none">⌄</span></div>
+      <div class="chips"><div class="chip">2h</div><div class="chip on">1h</div><div class="chip">30m</div><div class="chip on">At reset</div><div class="chip">+ Custom</div></div></div>
+    <div class="rr"><div class="l"><span>Weekly</span><em>1h</em><span class="chev" style="flex:none">›</span></div></div>
+    <div class="rr"><div class="l"><span>Tower of Adversity</span><em>1d</em><span class="chev" style="flex:none">›</span></div></div>
+    <div class="rr"><div class="l"><span>Whimpering Wastes</span><em>1d</em><span class="chev" style="flex:none">›</span></div></div>
+  </div>
+</div><nav><div><i></i>Today</div><div><i></i>Checklist</div><div class="act"><i></i>Games</div><div><i></i>Settings</div></nav></div></section>
+</body></html>
