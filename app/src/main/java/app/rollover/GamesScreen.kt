@@ -3,10 +3,10 @@ package app.rollover
 import android.app.DatePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,24 +29,32 @@ private fun Modifier.card() = fillMaxWidth().clip(RoundedCornerShape(20.dp)).bac
 @Composable
 fun GamesScreen(now: Instant) {
     var open by remember { mutableStateOf<Game?>(null) }
-    open?.let { GameDetail(it, now) { open = null }; return }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("Games", fontSize = 26.sp, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)) }
-        GAMES.forEach { g ->
-            item {
-                Row(Modifier.card().clickable { open = g }, verticalAlignment = Alignment.CenterVertically) {
-                    Mono(g)
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(g.name, fontWeight = FontWeight.Medium)
-                        Text("${g.server.name} server · ${g.server.time}", color = Dim, fontSize = 12.sp)
+    BackHandler(open != null) { open = null }
+    AnimatedContent(open, label = "detail", transitionSpec = {
+        if (targetState != null) (slideInHorizontally { it / 3 } + fadeIn()) togetherWith fadeOut()
+        else fadeIn() togetherWith (slideOutHorizontally { it / 3 } + fadeOut())
+    }) { g ->
+        if (g != null) GameDetail(g, now) { open = null }
+        else LazyColumn {
+            item { Header("Games", "${GAMES.size} games") }
+            GAMES.forEachIndexed { i, g ->
+                item {
+                    Row(Modifier.padding(bottom = 3.dp).groupItem(i, GAMES.size).clickable { open = g }.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Mono(g, 40)
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(g.name, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                            Text("${g.server.name} server · ${g.server.time}", color = Dim, fontSize = 12.sp)
+                        }
+                        Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(20.dp), tint = Dim)
                     }
-                    Icon(painterResource(R.drawable.ic_chevron), null, tint = Dim)
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GameDetail(g: Game, now: Instant, back: () -> Unit) {
     val ctx = LocalContext.current
@@ -58,11 +66,11 @@ private fun GameDetail(g: Game, now: Instant, back: () -> Unit) {
             item {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(back) { Icon(painterResource(R.drawable.ic_back), "Back") }
-                    Text(g.name, fontSize = 20.sp, maxLines = 1)
+                    Text(g.name, fontSize = 20.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                 }
             }
             item {
-                Column(Modifier.card()) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Surface1).glow(g.color, false).padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Mono(g, 48)
                         Column(Modifier.padding(start = 12.dp)) {
@@ -70,22 +78,18 @@ private fun GameDetail(g: Game, now: Instant, back: () -> Unit) {
                             Text("Resets ${g.server.time} · ${g.server.zone}", color = Dim, fontSize = 13.sp)
                         }
                     }
-                    if (g.servers.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        g.servers.forEachIndexed { i, s ->
-                            FilterChip(s == g.server, { Settings.setServer(g, i); changed() }, { Text(s.name) },
-                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = g.color.copy(alpha = .3f)))
-                        }
+                    if (g.servers.size > 1) FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) {
+                        g.servers.forEachIndexed { i, s -> RChip(s.name, s == g.server, g.color) { Settings.setServer(g, i); changed() } }
                     }
                 }
             }
-            item { Text("Resets", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, top = 6.dp)) }
+            item { Section("Resets") }
             item {
                 Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     listOf(false, true).forEach { w ->
                         val r = g.reset(w); val at = r.next(now)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(r.time.toString(), fontSize = 22.sp, modifier = Modifier.width(72.dp))
+                            Text(r.time.toString(), fontSize = 20.sp, modifier = Modifier.width(64.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(if (!w) "Daily reset" else if (g.weeklyTime != null) "Weekly tally" else "Weekly reset", fontWeight = FontWeight.Medium)
                                 Text("${if (w) "Mondays" else "Every day"} · ${at.atZone(local).format(localFmt)} local", color = Dim, fontSize = 12.sp)
@@ -102,7 +106,7 @@ private fun GameDetail(g: Game, now: Instant, back: () -> Unit) {
                 }
             }
             if (g.cycles.isNotEmpty()) {
-                item { Text("Cycles", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp, top = 6.dp)) }
+                item { Section("Cycles") }
                 item {
                     Column(Modifier.card(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         g.cycles.forEach { c ->
@@ -119,7 +123,8 @@ private fun GameDetail(g: Game, now: Instant, back: () -> Unit) {
                                     Text(if (c.every > 0) "Every ${c.every} days" else "Day ${c.days.joinToString(" & ")} of each month",
                                         color = Dim, fontSize = 12.sp)
                                 }
-                                if (at == null) FilledTonalButton(pick) { Text("Set start") }
+                                if (at == null) Text("Set start", color = Primary, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(PrimaryCont).clickable { pick() }.padding(horizontal = 12.dp, vertical = 7.dp))
                                 else Column(horizontalAlignment = Alignment.End) {
                                     Text(countdown(Duration.between(now, at)), fontWeight = FontWeight.Medium)
                                     Text(at.atZone(local).format(dateFmt), color = Dim, fontSize = 12.sp)
@@ -141,15 +146,13 @@ private fun GameDetail(g: Game, now: Instant, back: () -> Unit) {
 }
 
 /** Preset chips plus any custom values, and a "+ Custom" chip. Tapping a chip toggles it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LeadChips(presets: List<Long>, selected: Set<Long>, maxMin: Long, color: androidx.compose.ui.graphics.Color, toggle: (Long) -> Unit) {
     var custom by remember { mutableStateOf(false) }
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        (presets + selected).distinct().sortedDescending().forEach { m ->
-            FilterChip(m in selected, { toggle(m) }, { Text(leadLabel(m), fontSize = 12.sp) },
-                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = color.copy(alpha = .3f)))
-        }
-        AssistChip({ custom = true }, { Text("+ Custom", fontSize = 12.sp) })
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        (presets + selected).distinct().sortedDescending().forEach { m -> RChip(leadLabel(m), m in selected, color) { toggle(m) } }
+        RChip("Custom", false, color, R.drawable.ic_plus) { custom = true }
     }
     if (custom) {
         var h by remember { mutableStateOf("") }
